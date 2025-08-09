@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Just the Two of Us — Digital Candle</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond&display=swap');
+
+  body {
+    margin: 0;
+    height: 100vh;
+    background: radial-gradient(ellipse at center, #2e1f15 0%, #513b28 85%);
+    color: #f5e6c4;
+    font-family: 'Cormorant Garamond', serif;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* PASSWORD SCREEN */
+  #password-screen {
+    position: fixed;
+    inset: 0;
+    background: #2e1f15;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 200;
+    transition: opacity 1s ease;
+  }
+
+  #password-screen.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  #password-screen h1 {
+    color: #f5e6c4;
+    font-size: 2.4rem;
+    margin-bottom: 20px;
+  }
+
+  #password-form {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  #password-input {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.6rem;
+    padding: 10px 15px;
+    border-radius: 6px;
+    border: 2px solid #a67331;
+    width: 260px;
+    text-align: center;
+    color: #2e1f15;
+  }
+
+  #password-submit {
+    margin-top: 20px;
+    background-color: #a67331;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 30px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.2rem;
+    color: #f5e6c4;
+    cursor: pointer;
+    box-shadow: 0 3px 5px rgba(0,0,0,0.3);
+    transition: background-color 0.3s ease;
+  }
+  #password-submit:hover {
+    background-color: #c29645;
+  }
+
+  #error-msg, #welcome-msg {
+    margin-top: 12px;
+    font-size: 1.3rem;
+    font-weight: 600;
+    user-select: none;
+  }
+  #error-msg {
+    color: #e03c3c;
+    height: 24px;
+  }
+  #welcome-msg {
+    color: #64c864;
+    height: 24px;
+    opacity: 0;
+    transition: opacity 1s ease;
+  }
+  
+  /* CANDLE APP (hidden initially) */
+  #app {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 1s ease;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #app.visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  body::after {
+    content: "";
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at center, rgba(0,0,0,0) 0%, rgba(0,0,0,0.7) 85%);
+    z-index: 10;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    bottom: 15px;
+    right: 15px;
+    width: 140px;
+    height: 140px;
+    background: url('https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Lycoris_radiata_01.jpg/240px-Lycoris_radiata_01.jpg') no-repeat center center;
+    background-size: contain;
+    opacity: 0.10;
+    filter: brightness(0.8) contrast(0.85);
+    pointer-events: none;
+    user-select: none;
+    z-index: 9;
+  }
+
+  .candle-container {
+    position: relative;
+    width: 90px;
+    height: 200px;
+    filter: drop-shadow(0 5px 5px rgba(0,0,0,0.4));
+    z-index: 20;
+  }
+
+  .candle {
+    width: 65px;
+    height: 170px;
+    background: linear-gradient(180deg, #fef8e7 0%, #bba877 100%);
+    border-radius: 25px 25px 12px 12px;
+    box-shadow:
+      inset 0 15px 10px #fff9e8,
+      inset 0 -10px 15px #836f45,
+      0 4px 6px rgba(0,0,0,0.25);
+    margin: 0 auto;
+    position: relative;
+  }
+
+  .wick {
+    position: absolute;
+    top: 15px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 5px;
+    height: 22px;
+    background: #4a3a23;
+    border-radius: 3px;
+    z-index: 30;
+    box-shadow: inset 0 0 3px #332610;
+  }
+
+  .flame {
+    position: absolute;
+    top: -20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-50%);
+    width: 28px;
+    height: 45px;
+    pointer-events: none;
+    opacity: 0;
+    filter: drop-shadow(0 0 10px #ffaf40);
+    transition: opacity 0.5s ease;
+    z-index: 40;
+  }
+
+  .flame > div {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    border-radius: 50% 50% 50% 50%;
+    animation: flicker 1.6s infinite ease-in-out;
+  }
+
+  .flame .inner {
+    width: 12px;
+    height: 24px;
+    background: radial-gradient(circle at center, #fff9d1, #fbcf54);
+    animation-delay: 0s;
+  }
+
+  .flame .middle {
+    width: 18px;
+    height: 34px;
+    background: radial-gradient(circle at center, #fcd66b, #e96705);
+    animation-delay: 0.4s;
+  }
+
+  .flame .outer {
+    width: 26px;
+    height: 44px;
+    background: radial-gradient(circle at center, #e96705, transparent 70%);
+    animation-delay: 0.8s;
+  }
+
+  @keyframes flicker {
+    0%, 100% {
+      transform: translateX(-50%) translateY(-50%) scale(1);
+      opacity: 1;
+    }
+    50% {
+      transform: translateX(calc(-50% + 2px)) translateY(calc(-50% + 3px)) scale(1.08);
+      opacity: 0.85;
+    }
+  }
+
+  button {
+    margin-top: 40px;
+    background-color: #a67331;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 30px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.2rem;
+    color: #f5e6c4;
+    cursor: pointer;
+    box-shadow: 0 3px 5px rgba(0,0,0,0.3);
+    transition: background-color 0.3s ease;
+    z-index: 50;
+  }
+  button:hover {
+    background-color: #c29645;
+  }
+
+  .floating-message {
+    position: absolute;
+    bottom: 230px; /* above candle */
+    left: 50%;
+    transform: translateX(-50%);
+    font-style: italic;
+    font-size: 1.3rem;
+    color: #ffeabf;
+    opacity: 0;
+    pointer-events: none;
+    user-select: none;
+    white-space: nowrap;
+    text-shadow: 0 0 4px #b57705, 0 0 8px #f6d27c;
+    max-width: 90vw;
+    text-align: center;
+    padding: 0 10px;
+    font-weight: 600;
+    transition: opacity 8s ease;
+    z-index: 100;
+  }
+</style>
+</head>
+<body>
+
+<!-- PASSWORD SCREEN -->
+<div id="password-screen" role="dialog" aria-modal="true" aria-labelledby="pw-title">
+  <h1 id="pw-title">Въведи код за достъп</h1>
+  <form id="password-form" autocomplete="off" aria-describedby="error-msg welcome-msg">
+    <input
+      type="password"
+      id="password-input"
+      aria-label="Код за достъп"
+      placeholder="Твоят код..."
+      required
+      autofocus
+      minlength="3"
+    />
+    <button type="submit" id="password-submit">Влез</button>
+  </form>
+  <div id="error-msg" aria-live="assertive"></div>
+  <div id="welcome-msg" aria-live="polite"></div>
+</div>
+
+<!-- APP -->
+<div id="app" aria-hidden="true">
+
+  <div class="candle-container" aria-label="Digital Candle">
+    <div class="candle" aria-hidden="true">
+      <div class="wick"></div>
+      <div class="flame" id="flame" aria-hidden="true">
+        <div class="outer"></div>
+        <div class="middle"></div>
+        <div class="inner"></div>
+      </div>
+    </div>
+  </div>
+
+  <button id="toggleBtn" aria-label="Покажи следващото съобщение">Запали свещта</button>
+
+  <div id="message" class="floating-message" role="alert" aria-live="assertive"></div>
+</div>
+
+<script>
+  const SECRET_PASSWORD = "прекрасна си";
+
+  const passwordScreen = document.getElementById('password-screen');
+  const passwordForm = document.getElementById('password-form');
+  const passwordInput = document.getElementById('password-input');
+  const errorMsg = document.getElementById('error-msg');
+  const welcomeMsg = document.getElementById('welcome-msg');
+  const app = document.getElementById('app');
+
+  const toggleBtn = document.getElementById('toggleBtn');
+  const flame = document.getElementById('flame');
+  const messageEl = document.getElementById('message');
+
+  // Messages to show as whispers
+  const messages = [
+    "Прекрасна си както винаги, никога не забравяй",
+    "Нека това ти напомня за всичките ни моменти заедно",
+    "Топлиш ми душата, сам като си около мен",
+    "Винаги ще си ми на ума, никога няма да те забравя!",
+    "<3",
+    "Думи не са нужни да покажа колко те оценявам",
+    "Бих преобърнал света, само ако ще значи че поне една секудна ще мога пак да съм до теб",
+    "Ако четеш това ми дължиш прегрътка като се видим",
+    "Някой на име \"телефон\" ти държи прекрасната ръка но не и аз?",
+    "Посмей да си помислиш че не си прекрасна",
+    "Толкова много езици, но никой един няма правилната дума за да покажа колко много те оценявам",
+    "Някой на име \"Златко\" ти направи това, каза че ще се радва ако ти харесва <3",
+    "Как си?",
+    "Пии вода, не си кактус!",
+    "Яде ли днес?",
+    "Наспа ли се?",
+    "Знай, дори да не съм до теб физически, ще съм до теб душевно завинаги",
+    "\"Патенце\""
+  ];
+
+  let messageIndex = 0;
+  let isMessageShowing = false;
+
+  function showMessage(text) {
+    if(isMessageShowing) return;
+
+    isMessageShowing = true;
+    messageEl.textContent = text;
+    messageEl.style.opacity = '1';
+
+    // Light the flame
+    flame.style.opacity = '1';
+
+    // After 9 seconds fade out the message and extinguish flame
+    setTimeout(() => {
+      messageEl.style.opacity = '0';
+      // Wait for fade transition (1s), then hide flame and reset flag
+      setTimeout(() => {
+        flame.style.opacity = '0';
+        isMessageShowing = false;
+      }, 1000);
+    }, 9000);
+  }
+
+  toggleBtn.addEventListener('click', () => {
+    if (messageIndex >= messages.length) {
+      messageIndex = 0; // loop messages if needed
+    }
+    showMessage(messages[messageIndex]);
+    messageIndex++;
+  });
+
+  passwordForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const val = passwordInput.value.trim().toLowerCase();
+
+    if (val === SECRET_PASSWORD) {
+      errorMsg.textContent = '';
+      welcomeMsg.style.opacity = '1';
+      welcomeMsg.textContent = "Добре дошла, Ели!";
+      // fade out password screen after short delay
+      setTimeout(() => {
+        passwordScreen.classList.add('hidden');
+        app.classList.add('visible');
+        app.setAttribute('aria-hidden', 'false');
+        passwordInput.value = '';
+        welcomeMsg.style.opacity = '0';
+      }, 1800);
+    } else {
+      errorMsg.textContent = "Пробвай пак";
+      welcomeMsg.style.opacity = '0';
+      passwordInput.value = '';
+      passwordInput.focus();
+    }
+  });
+</script>
+
+</body>
+</html>
